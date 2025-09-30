@@ -1,9 +1,14 @@
 import { useFormik } from "formik";
 import * as yup from "yup";
 
+import type { UserContract } from "../contracts/user-contract";
+import { Link, useNavigate } from "react-router-dom";
+
 export function UserRegister() {
 
-    const formik = useFormik({
+  const navigate = useNavigate();
+
+    const formik = useFormik<UserContract>({
         initialValues:{
             user_id:"",
             user_name:"",
@@ -15,7 +20,8 @@ export function UserRegister() {
         validationSchema:yup.object({
             user_id: yup.string()
             .required("user id required")
-            .matches(/^[a-zA-z0-9_]+$/,"User ID can only contain letters, numbers and underscore ")
+            .matches(/^[a-zA-Z0-9_]+$/, "User ID can only contain letters, numbers and underscore")
+
        ,
        user_name:yup.string()
        .required("User Name is required")
@@ -40,11 +46,39 @@ export function UserRegister() {
         }
     )
         ,
-        onSubmit:(user)=>{
-          console.log(user);
+        onSubmit:(user:UserContract)=>{
+          console.log(JSON.stringify(user)," - is submited to server");
+          registerUser(user);
+
         }
         
     })
+
+   async function registerUser(user:UserContract){
+          try{
+            const response = await fetch('http://127.0.0.1:3000/register-user',{
+              method:"POST",
+              headers:{"Content-Type":"application/json"},
+              body:JSON.stringify(user)
+            });
+            const userdata =await response.json();
+           
+            
+
+            if(userdata.error){
+              throw new Error(userdata.error);
+
+            }else{
+              navigate("/user-login");
+
+            }
+            
+          }catch(err:any){
+                alert(err)
+            console.error(err);
+           
+          }
+    }
 
 
 
@@ -57,20 +91,22 @@ export function UserRegister() {
         <dd><input 
         type="text"
          name="user_id"
+         placeholder="Ex:gon_hunter,gon_12.."
           onChange={formik.handleChange}
           onBlur={formik.handleBlur}
           value={formik.values.user_id}
           className="form-control" /></dd>
-         <dd className="text-danger">{formik.errors.user_id}</dd>
+         <dd className="text-danger">{formik.touched.user_id&&formik.errors.user_id}</dd>
          <dt>User Name</dt>
          <dd ><input
           type="text"
            name="user_name"
+           placeholder="Ex:Gon Frecs, Killua Zoldyc.."
             onChange={formik.handleChange} 
             onBlur={formik.handleBlur}
             value={formik.values.user_name}
             className="form-control"/></dd>
-         <dd className="text-danger">{formik.errors.user_name}</dd>
+         <dd className="text-danger">{formik.touched.user_name&&formik.errors.user_name}</dd>
          <dt>Password</dt>
          <dd><input 
          type="password"
@@ -79,7 +115,7 @@ export function UserRegister() {
            onBlur={formik.handleBlur}
            value={formik.values.password}
             className="form-control"/></dd>
-         <dd className="text-danger">{formik.errors.password}</dd>
+         <dd className="text-danger">{formik.touched.password&&formik.errors.password}</dd>
          <dt>Confirm Password</dt>
          <dd><input 
          type="password"
@@ -88,19 +124,21 @@ export function UserRegister() {
           onBlur={formik.handleBlur}
           value={formik.values.confirm_password}
             className="form-control"/></dd>
-         <dd className="text-danger">{formik.errors.confirm_password}</dd>
+         <dd className="text-danger">{formik.touched.confirm_password&&formik.errors.confirm_password}</dd>
          <dt>Email</dt>
          <dd><input 
          type="email"
           name="email"
+          placeholder="Ex:gon@gmail.com.."
            onChange={formik.handleChange}
            onBlur={formik.handleBlur}
            value={formik.values.email}
             className="form-control" /></dd>
-       <dd className="text-danger">{formik.errors.email}</dd>
+       <dd className="text-danger">{formik.touched.email&&formik.errors.email}</dd>
        </dl>
       <button type="submit" className="btn btn-warning">Submit</button>
       </form>
+      <Link to="/user-login">Already registered!</Link>
     </div>
   );
 }
