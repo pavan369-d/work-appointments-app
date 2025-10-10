@@ -5,8 +5,8 @@ export interface AppointmentContract
     title:string;
     description:string;
     date:string;
-    user_id:string;
     time:string;
-    status?: "upcoming" | "completed" | "cancelled";
+    duration:string;
+    user_id:string;
 
 }

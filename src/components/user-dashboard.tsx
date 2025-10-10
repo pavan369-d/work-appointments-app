@@ -1,12 +1,19 @@
 import {  Link, useNavigate } from "react-router-dom"
+import {Modal} from "bootstrap"
 import {useUserContext} from "../context/user-context"
 import { useEffect, useState } from "react";
+
 import type { AppointmentContract } from "../contracts/appointment-contract";
+import { AddAppointments } from "./add-appointment";
+import { DeleteAppointment } from "./delete-appointment";
+import { EditAppointment } from "./edit-appointment";
+
+
 export function UserDashboard(){
   const navigate = useNavigate();
   const {state,dispatch} = useUserContext(); 
   const [appointments,setAppointments] = useState<AppointmentContract[]>([]);
-
+  const [selectupdated,setSelectUpdated] = useState<AppointmentContract>();
 
   // Redirect if user not logged in
   useEffect(()=>{
@@ -18,18 +25,25 @@ export function UserDashboard(){
   useEffect(()=>{
     if(state.userId){
       fetchAppointment();
+      console.log(state.userId);
     }
   },[state.userId])
 
   async function fetchAppointment(){
     try{
+      console.log(state.userId);
       const res = await fetch(`http://127.0.0.1:3000/appointments/${state.userId}`);
       const data = await res.json();
+      console.log('Fetched',data);
       setAppointments(data||[]);
     }catch(err){
       console.error("Failed to load appointments:",err);
     }
   }
+
+  useEffect(()=>{
+    console.log(appointments)
+  },[appointments])
 
 
   function handleLogout(){
@@ -43,21 +57,10 @@ export function UserDashboard(){
     navigate("/user-login");
   }
 
- async function handleDelete(id){
-  const confirmDelete = window.confirm("Are you sure you want to delete this appointment");
-  if(confirmDelete) return;
 
-  try{
-    const res = await fetch(`http://127.0.0.1:3000/appointments/${id}`,{method:"DELETE"});
-    const data = await res.json();
 
-    if(!data.error){
-      setAppointments(appointments.filter(appt=>appt._id!==id))
-    }
-  }catch(err){
-    console.error("Delete failed:",err);
-  }
- }
+ 
+
    return(
     <div>
       <h2>User Dashboard</h2>
@@ -70,9 +73,10 @@ export function UserDashboard(){
 
         {/* Add Appointment */}
         <div className="text-end mb-3">
-          <Link to="/add-appointment" className="btn btn-primary">
-            <i className="bi bi-plus-circle"></i> Add Appointment
-          </Link>
+         <button type="button" className="btn btn-primary" data-bs-toggle="modal" data-bs-target="#appointment">
+          <i className="bi bi-plus-circle"></i> Add Appointment
+         </button>
+         <AddAppointments onUpdated={fetchAppointment}/>
         </div>
 
         {/* Appointment Table */}
@@ -87,6 +91,7 @@ export function UserDashboard(){
                   <th>Title</th>
                   <th>Date</th>
                   <th>Time</th>
+                  <th>Duration</th>
                   <th>Actions</th>
                 </tr>
               </thead>
@@ -95,19 +100,32 @@ export function UserDashboard(){
                   <tr key={appt._id}>
                     <td>{appt.title}</td>
                     <td>{appt.date}</td>
-                    <td>{appt.title}</td>
+                    <td>{appt.time}</td>
+                    <td>{appt.duration} min</td>
                     <td>
-                      <Link to={`/edit-appointment?id=${appt._id}`} className="btn btn-sm btn-outline-secondary me-2">
-                        <i className="bi bi-pencil"></i>
-                      </Link>
-                      <button onClick={()=>handleDelete(appt._id)} className="btn btn-sm btn-outline-danger">
-                        <i className="bi bi-trash"></i>
-                      </button>
+                     <button 
+                     className="btn btn-warning"
+                     data-bs-toggle="modal"
+                     data-bs-target="#editAppointment"
+                     onClick={()=>setSelectUpdated(appt)}
+                    > 
+                      Edit
+                     </button>
+                     
+                      
+                      
+                     <button data-bs-target="#deleteAppointment" data-bs-toggle="modal" className="ms-1 btn btn-danger">Delete</button>
+                      <DeleteAppointment   onUpdated={fetchAppointment} />
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
+
+            <EditAppointment
+        selectedUpdate={selectupdated || {}}
+        onUpdated={fetchAppointment} // refresh after edit
+      />
         </div>)}
 
       </div>

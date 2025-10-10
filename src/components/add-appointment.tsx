@@ -3,7 +3,7 @@ import { useFormik } from "formik"
 import * as yup from "yup";
 import type { AppointmentContract } from "../contracts/appointment-contract"
 
-export function AddAppointments(){
+export function AddAppointments({onUpdated}){
   
  
 
@@ -13,6 +13,8 @@ export function AddAppointments(){
             title:"",
             description:"",
             date:"",
+              time:"",
+              duration:"",
               appointment_id:"",
              user_id:"",
              
@@ -20,7 +22,9 @@ export function AddAppointments(){
           validationSchema:yup.object({
             title:yup.string().min(3,"Title must be at least 3 characters").required("Title is required"),
             description:yup.string().min(10,"Description must be at least 10 characters").required("Description is required"),
-            date:yup.date().required("Date is required"),
+            date:yup.string().required("Date is required"),
+            time:yup.string().required("Time is required"),
+            duration:yup.string().required("Duration is required"),
             appointment_id:yup.number().required("Appointment ID is required"),
             user_id: yup.string().required(),
           })
@@ -42,14 +46,23 @@ export function AddAppointments(){
       const data = await response.json();
       console.log("Server Response:", data);
       alert("Appointment added successfully ");
+      onUpdated();
     } catch (error) {
       console.error("Error adding appointment:", error);
       alert("Failed to add appointment ");
     }
   }
   return (
-    <div className="container mt-4">
-      <h2>Add Appointment</h2>
+     <div className="modal fade" id="appointment">
+      <div className="modal-dialog">
+        <div className="modal-content">
+          <div className="modal-header">
+             <h2>Add Appointment</h2>
+             <button className="btn btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div className="modal-body">
+            <div className="container mt-4 text-start">
+     
       <form onSubmit={formik.handleSubmit}>
         <dl>
           <dt>Title</dt>
@@ -87,15 +100,34 @@ export function AddAppointments(){
               type="date"
               name="date"
               className="form-control"
-              onChange={(e) => {
-                formik.setFieldValue("date", new Date(e.target.value));
-              }}
+              value={formik.values.date}
+              onChange={formik.handleChange}
               onBlur={formik.handleBlur}
             />
           </dd>
+          <dt>Time</dt>
+          <dd><input
+           type="time"
+             
+              name="time"
+              className="form-control"
+              value={formik.values.time}
+              onChange={formik.handleChange}
+              onBlur={formik.handleBlur}/></dd>
+          <dd></dd>
           <dd className="text-danger">
-            {formik.touched.date && formik.errors.date}
+            {formik.touched.time && formik.errors.time}
           </dd>
+          <dt>Duration</dt>
+          <dd><input 
+          type="text"
+          name="duration"
+          placeholder="Enter duration in minutes.."
+           className="form-control"
+           value={formik.values.duration}
+           onChange={formik.handleChange}
+           onBlur={formik.handleBlur}/></dd>
+           <dd className="text-danger">{formik.touched.duration && formik.errors.duration}</dd>
 
           <dt className="mt-3">Appointment ID</dt>
           <dd>
@@ -133,5 +165,12 @@ export function AddAppointments(){
         </button>
       </form>
     </div>
+          </div>
+          <div className="modal-footer">
+            <button className="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+          </div>
+        </div>
+      </div>
+     </div>
   );
 }

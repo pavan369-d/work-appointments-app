@@ -88,57 +88,93 @@ app.get("/appointments/users/:userid", (req, res) => {
 
 // Get appointment by appointment_id
 
-app.get("/appointments/users/id/:id", (req, res) => {
-  db.collection("appointments")
-    .find({ appointment_id: parseInt(req.params.id) })
-    .then((appt) => res.json(appt))
-    .catch((err) => res.status(500).send(err));
+app.get("/appointments/:id", async(req, res) => {
+ 
+ try{
+  const appointments = await db.collection("appointments")
+  .find({user_id:req.params.id})
+  .toArray();
+  res.json(appointments);
+ }catch(err){
+  console.error("Error fetching appointments: ",err);
+  res.status(500).send(err);
+ }
 });
 
 
 // Add appointment
 
-app.post("/add-appointment", (req, res) => {
+app.post("/add-appointment", async(req, res) => {
   var appointment = {
     appointment_id: parseInt(req.body.appointment_id),
     title: req.body.title,
     description: req.body.description,
-    date: new Date(req.body.date),
-    user_id: req.body.user_id,
+    date: req.body.date,
+    time:req.body.time,
+    duration:req.body.duration,
+    user_id: req.body.user_id
+    
   };
 
-  db.collection("appointments")
-    .insertOne(appointment)
-    .then(() => res.send({ message: "Appointment Added" }))
-    .catch((err) => res.status(500).send(err));
+  try{
+    await db.collection("appointments").insertOne(appointment)
+    res.json({message:"Appointment Added", appointment})
+  }catch(err){
+    console.error("Error adding appointment: ",err);
+    res.status(500).send(err);
+  }
+ 
 });
 
 // Edit appointment
 
-app.put("/edit-appointment/:id", (req, res) => {
+app.put("/edit-appointment/:id", async(req, res) => {
+  const userId = req.params.id;
   var appointment = {
     appointment_id: parseInt(req.body.appointment_id),
     title: req.body.title,
     description: req.body.description,
-    date: new Date(req.body.date),
-    user_id: req.body.user_id,
+    date: req.body.date,
+    time:req.body.time,
+    duration:req.body.duration,
+    user_id: req.body.user_id
+    
   };
+  console.log("Put",appointment);
 
-  db.collection("appointments")
-    .updateOne(
-      { appointment_id: parseInt(req.params.id) },
-      { $set: appointment }
-    )
-    .then(() => res.send({ message: "Appointment Updated" }))
-    .catch((err) => res.status(500).send(err));
+  try{
+    await db.collection("appointments").updateOne({user_id:userId},{$set:appointment})
+    res.json({message:"Appointment Added", appointment})
+ 
+    if (result.modifiedCount === 0) {
+      return res.status(404).json({ message: "No appointment found to update" });
+    }
+
+    res.json({ message: "Appointment updated successfully" });
+  }catch(err){
+    console.error("Error updating appointment: ",err);
+    res.status(500).send(err);
+  }
 });
 
 // ✅ Delete appointment
-app.delete("/delete-appointment/:id", (req, res) => {
-  db.collection("appointments")
-    .deleteOne({ appointment_id: parseInt(req.params.id) })
-    .then(() => res.send({ message: "Appointment Deleted" }))
-    .catch((err) => res.status(500).send(err));
+app.delete("/delete-appointment/:id", async (req, res) => {
+  try {
+    const userId = req.params.id;
+    console.log("Deleting appointments for user:", userId);
+
+    const result = await db.collection("appointments").deleteOne({ user_id: userId });
+
+    if (result.deletedCount === 0) {
+      return res.status(404).json({ message: "No appointment found for this user ID" });
+    }
+
+    res.json({ message: "Appointment Deleted" });
+  } catch (err) {
+    console.error("Error deleting appointment:", err);
+    res.status(500).send(err);
+  }
 });
+
 
 app.listen(3000, () => console.log("Server Started http://127.0.0.1:3000"));
